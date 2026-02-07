@@ -1,0 +1,67 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Server (Node/TypeScript)
+server/dist/
+server/logs/
+
+# Prisma
+server/src/generated/
+*.db
+*.db-journal
+
+# Client (Next.js)
+client/.next/
+client/out/
+client/build/
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Testing
+coverage/
+*.lcov
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Vercel
+.vercel
+
+# TypeScript
+*.tsbuildinfo
+client/next-env.d.ts
+
+# pnpm
+.pnp
+.pnp.*
+.pnpm-store
+
+# Yarn
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Misc
+*.pem
