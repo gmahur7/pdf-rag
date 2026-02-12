@@ -31,12 +31,18 @@ apiClient.interceptors.response.use(
 
       try {
         const refreshToken = Cookies.get("refreshToken");
-        const response = await axios.post(
-          `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
+        const response = await axios.post<{
+          success: boolean;
+          data?: { accessToken: string };
+        }>(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/auth/refresh`,
           { refreshToken },
         );
 
-        const { accessToken } = response.data;
+        const accessToken = response.data?.data?.accessToken;
+        if (!accessToken) {
+          throw new Error("No access token in refresh response");
+        }
 
         Cookies.set("accessToken", accessToken, {
           expires: 1,
@@ -49,7 +55,7 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         Cookies.remove("accessToken");
         Cookies.remove("refreshToken");
-        window.location.href = "/login";
+        window.location.href = "/auth/sign-in";
         return Promise.reject(refreshError);
       }
     }

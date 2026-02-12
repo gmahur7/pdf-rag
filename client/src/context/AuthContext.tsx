@@ -2,10 +2,13 @@
 
 import { IUserSummary } from "@/types/auth";
 import { useRouter } from "next/navigation";
-import React, { createContext, useContext, useEffect, useState } from "react";
-import Cookies from "js-cookie";
-import { jwtDecode } from "jwt-decode";
-import apiClient from "@/lib/axios";
+import React, { createContext, useContext } from "react";
+import {
+  useLogoutMutation,
+  useLoginMutation,
+  useMeQuery,
+  useRegisterMutation,
+} from "@/hooks/useAuthQuery";
 
 interface AuthContextType {
   user: IUserSummary | null;
@@ -19,110 +22,61 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<IUserSummary | null>(null);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
-
-  const checkAuth = async () => {
-    try {
-      const token = Cookies.get("accessToken");
-
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const decoded = jwtDecode(token);
-      const response = await apiClient.get("/auth/me");
-      setUser(response.data.user);
-    } catch (error) {
-      console.error("Auth check failed:", error);
-      Cookies.remove("accessToken");
-      Cookies.remove("refreshToken");
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: user, isLoading: loading } = useMeQuery();
+  const loginMutation = useLoginMutation();
+  const registerMutation = useRegisterMutation();
+  const logoutMutation = useLogoutMutation();
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await apiClient.post("/auth/login", {
-        email,
-        password,
-      });
-
-      const { accessToken, refreshToken, user } = response.data;
-
-      Cookies.set("accessToken", accessToken, {
-        expires: 1, // 1 day
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      });
-
-      Cookies.set("refreshToken", refreshToken, {
-        expires: 7, // 7 days
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      });
-
-      setUser(user);
+      await loginMutation.mutateAsync({ email, password });
       router.push("/dashboard");
-    } catch (error: any) {
-      throw new Error(error.response?.data?.message || "Login failed");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : (error as { response?: { data?: { message?: string } } })?.response
+              ?.data?.message ?? "Login failed";
+      throw new Error(message);
     }
   };
 
   const register = async (name: string, email: string, password: string) => {
+    const [firstName, ...rest] = name.trim().split(/\s+/);
+    const lastName = rest.length > 0 ? rest.join(" ") : firstName;
     try {
-      const response = await apiClient.post("/auth/register", {
-        name,
+      await registerMutation.mutateAsync({
+        firstName: firstName ?? name,
+        lastName,
         email,
         password,
       });
-
-      const { accessToken, refreshToken, user } = response.data;
-
-      Cookies.set("accessToken", accessToken, {
-        expires: 1,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      });
-
-      Cookies.set("refreshToken", refreshToken, {
-        expires: 7,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      });
-
-      setUser(user);
       router.push("/dashboard");
-    } catch (error: any) {
-      throw new Error(error.response?.data?.message || "Registration failed");
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : (error as { response?: { data?: { message?: string } } })?.response
+              ?.data?.message ?? "Registration failed";
+      throw new Error(message);
     }
   };
 
   const logout = async () => {
     try {
-      await apiClient.post("/auth/logout");
-    } catch (error) {
-      console.error("Logout error:", error);
+      await logoutMutation.mutateAsync();
+    } catch {
+      // Clear local state even if server call fails
     } finally {
-      Cookies.remove("accessToken");
-      Cookies.remove("refreshToken");
-      setUser(null);
-      router.push("/login");
+      router.push("/auth/sign-in");
     }
   };
-
-  useEffect(() => {
-    checkAuth();
-  }, []);
 
   return (
     <AuthContext.Provider
       value={{
-        user,
+        user: user ?? null,
         loading,
         login,
         register,

@@ -3,6 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import authRoutes from './routes/auth.route';
+import uploadRoutes from './routes/upload.route';
 import { errorHandler } from './middlewares/error.handler';
 import logger from './utils/logger';
 
@@ -39,6 +40,7 @@ app.use(cookieParser());
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/upload', uploadRoutes);
 
 // Error handler (must be last)
 app.use(errorHandler);

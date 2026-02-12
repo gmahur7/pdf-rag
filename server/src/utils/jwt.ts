@@ -1,14 +1,16 @@
 import jwt, { SignOptions } from "jsonwebtoken";
 import { JWTPayload, TokenResponse } from "../types/auth.types";
+import logger from "./logger";
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET ?? "";
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET ?? "";
+const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET ?? "Access";
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET ?? "Refresh";
 const ACCESS_EXPIRATION = process.env.JWT_ACCESS_EXPIRATION || "15m";
 const REFRESH_EXPIRATION = process.env.JWT_REFRESH_EXPIRATION || "7d";
 
 export class JWTService {
   // Generate access token
   static generateAccessToken(payload: JWTPayload): string {
+    logger.info("accesss")
     return jwt.sign(payload, ACCESS_SECRET, {
       expiresIn: ACCESS_EXPIRATION,
     } as SignOptions);
@@ -16,6 +18,7 @@ export class JWTService {
 
   // Generate refresh token
   static generateRefreshToken(payload: JWTPayload): string {
+    logger.info("accesrefreshss")
     return jwt.sign(payload, REFRESH_SECRET, {
       expiresIn: REFRESH_EXPIRATION,
     } as SignOptions);
@@ -24,6 +27,7 @@ export class JWTService {
   // Generate both tokens
   static generateTokens(payload: JWTPayload): TokenResponse {
     return {
+      
       accessToken: this.generateAccessToken(payload),
       refreshToken: this.generateRefreshToken(payload),
     };

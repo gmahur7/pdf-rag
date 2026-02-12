@@ -3,6 +3,7 @@ import { prisma } from "../config/database";
 import { JWTService } from "../utils/jwt";
 import { RegisterInput, LoginInput } from "../validations/auth.validator";
 import { UserResponse, TokenResponse } from "../types/auth.types";
+import logger from "../utils/logger";
 
 export const registerService = async (
   data: RegisterInput,
@@ -68,11 +69,15 @@ export const loginService = async (
     throw new Error("Invalid email or password");
   }
 
+  logger.info("yaha kon aaya");
+
   const tokens = JWTService.generateTokens({
     userId: user.id,
     email: user.email,
   });
 
+  logger.info("main aaya");
+  
   await prisma.refreshToken.create({
     data: {
       token: tokens.refreshToken,
@@ -123,7 +128,9 @@ export const refreshTokenService = async (
 };
 
 // Get user by ID
-export const getUserByIdService = async (userId: string): Promise<UserResponse> => {
+export const getUserByIdService = async (
+  userId: string,
+): Promise<UserResponse> => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -151,7 +158,9 @@ export const logoutService = async (refreshToken: string): Promise<void> => {
 };
 
 // Logout all devices (delete all refresh tokens for user)
-export const logoutAllDevicesService = async (userId: string): Promise<void> => {
+export const logoutAllDevicesService = async (
+  userId: string,
+): Promise<void> => {
   await prisma.refreshToken.deleteMany({
     where: { userId },
   });

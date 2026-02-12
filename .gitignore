@@ -65,3 +65,5 @@ client/next-env.d.ts
 
 # Misc
 *.pem
+
+server/uploads
